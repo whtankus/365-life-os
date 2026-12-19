@@ -1,16 +1,16 @@
 const CACHE_PREFIX = '365-life-os';
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const SHELL_CACHE = `${CACHE_PREFIX}-shell-${CACHE_VERSION}`;
 const ASSET_CACHE = `${CACHE_PREFIX}-assets-${CACHE_VERSION}`;
-
+const APP_BASE = new URL('./', self.registration.scope);
 const APP_SHELL = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/favicon.svg',
-  '/pwa-192.svg',
-  '/pwa-512.svg',
-];
+  '',
+  'index.html',
+  'manifest.webmanifest',
+  'favicon.svg',
+  'pwa-192.svg',
+  'pwa-512.svg',
+].map((path) => new URL(path, APP_BASE).href);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -37,12 +37,12 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(new URL(APP_BASE).pathname)) return;
   if (
-    url.pathname.startsWith('/api/') ||
-    url.pathname.startsWith('/@') ||
-    url.pathname.startsWith('/src/') ||
-    url.pathname.startsWith('/node_modules/') ||
+    url.pathname.includes('/api/') ||
+    url.pathname.includes('/@') ||
+    url.pathname.includes('/src/') ||
+    url.pathname.includes('/node_modules/') ||
     url.pathname.includes('hot-update')
   ) return;
 
@@ -52,11 +52,11 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(SHELL_CACHE).then((cache) => cache.put('/index.html', copy));
+            caches.open(SHELL_CACHE).then((cache) => cache.put(new URL('index.html', APP_BASE), copy));
           }
           return response;
         })
-        .catch(async () => (await caches.match(request)) || (await caches.match('/index.html')))
+        .catch(async () => (await caches.match(request)) || (await caches.match(new URL('index.html', APP_BASE)))
     );
     return;
   }
