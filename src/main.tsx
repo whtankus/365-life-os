@@ -6,16 +6,20 @@ import './index.css';
 if ('serviceWorker' in navigator) {
   if (import.meta.env.PROD) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
+        scope: import.meta.env.BASE_URL,
+      }).catch((error) => {
+        console.error('Service worker registration failed:', error);
+      });
     });
   } else {
-    // Ensure dev mode never serves stale cached Vite modules
+    // Ensure dev mode never serves stale Vite modules or cached assets.
     navigator.serviceWorker.getRegistrations().then((regs) => {
-      regs.forEach((r) => r.unregister());
+      regs.forEach((registration) => registration.unregister());
     });
     if ('caches' in window) {
       caches.keys().then((keys) => {
-        keys.forEach((k) => caches.delete(k));
+        keys.forEach((key) => caches.delete(key));
       });
     }
   }
