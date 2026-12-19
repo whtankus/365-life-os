@@ -1,0 +1,9 @@
+{
+  "appId": "com.apexme.lifeos365",
+  "appName": "365 LIFE OS",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
