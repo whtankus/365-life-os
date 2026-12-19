@@ -1,0 +1,16 @@
+{
+  "name": "365 LIFE OS",
+  "short_name": "365 Life OS",
+  "description": "Don't just track the days you live. Build evidence of the person you are becoming.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0A0918",
+  "theme_color": "#5B3DF5",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
