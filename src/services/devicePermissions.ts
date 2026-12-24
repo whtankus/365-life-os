@@ -27,9 +27,7 @@ export async function checkDevicePermissions(): Promise<DevicePermissionsState> 
     ? 'granted'
     : usage.available
     ? 'prompt'
-    : existing?.phoneUsage === 'granted'
-    ? 'granted'
-    : 'prompt';
+    : 'unavailable';
 
   return {
     notifications,
