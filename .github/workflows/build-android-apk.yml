@@ -35,7 +35,7 @@ jobs:
         run: npm install
 
       - name: Install Capacitor
-        run: npm install --no-save @capacitor/core @capacitor/android @capacitor/cli
+        run: npm install --no-save @capacitor/core@^7.4.3 @capacitor/android@^7.4.3 @capacitor/cli@^7.4.3
 
       - name: Build web app for Android
         run: npm run build
@@ -44,6 +44,9 @@ jobs:
 
       - name: Generate Android project
         run: npx cap add android
+
+      - name: Install native UsageStats plugin
+        run: npm run android:usage-plugin
 
       - name: Sync web assets
         run: npx cap sync android
