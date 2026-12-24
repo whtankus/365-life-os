@@ -3,7 +3,9 @@ import { join } from 'node:path';
 const root=process.cwd();
 const config=JSON.parse(await readFile(join(root,'capacitor.config.json'),'utf8'));
 const appId=config.appId;
-if(!appId||! /^[a-zA-Z][\\w]*(\\.[a-zA-Z][\\w]*)+$/.test(appId)) throw new Error('Invalid Capacitor appId.');
+if (!appId || !appId.split('.').every(part => /^[A-Za-z][A-Za-z0-9_]*$/.test(part))) {
+  throw new Error('Invalid Capacitor appId.');
+}
 const dir=join(root,'android','app','src','main','java',appId.replaceAll('.','/'));
 await mkdir(dir,{recursive:true});
 await copyFile(join(root,'android-template','UsageStatsPlugin.java'),join(dir,'UsageStatsPlugin.java'));
