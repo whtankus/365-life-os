@@ -1,6 +1,6 @@
 import type { CalendarEvent, DevicePermissionsState } from '../types/lifeOs';
 import { db } from '../db/database';
-import { getAndroidUsageAccessStatus, syncAndroidUsageForDate } from '../utils/androidUsageBridge';
+import { getAndroidUsageAccessStatus, requestAndroidUsageAccess, syncAndroidUsageForDate } from '../utils/androidUsageBridge';
 import { toDateKey } from '../utils/date';
 
 let activeWakeLock: { release: () => Promise<void> } | null = null;
