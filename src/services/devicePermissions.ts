@@ -1,6 +1,6 @@
 import type { CalendarEvent, DevicePermissionsState } from '../types/lifeOs';
 import { db } from '../db/database';
-import { getAndroidUsageAccessStatus, syncAndroidUsageForDate } from '../utils/androidUsageBridge';
+import { getAndroidUsageAccessStatus, requestAndroidUsageAccess, syncAndroidUsageForDate } from '../utils/androidUsageBridge';
 import { toDateKey } from '../utils/date';
 
 let activeWakeLock: { release: () => Promise<void> } | null = null;
@@ -88,38 +88,25 @@ export async function requestPersistentStorage(): Promise<boolean> {
 }
 
 export async function requestPhoneUsagePermission(): Promise<{ granted: boolean; message: string }> {
-  const cap = (window as unknown as {
-    Capacitor?: {
-      isNativePlatform?: () => boolean;
-      Plugins?: {
-        UsageStats?: {
-          requestPermission?: () => Promise<{ granted: boolean }>;
-        };
-      };
-    };
-  }).Capacitor;
-
-  if (cap?.isNativePlatform?.() && cap.Plugins?.UsageStats?.requestPermission) {
-    try {
-      const res = await cap.Plugins.UsageStats.requestPermission();
-      if (res.granted) {
-        const log = await syncAndroidUsageForDate(toDateKey());
-        if (log) await db.digitalWellbeingLogs.put(log);
-        await savePermissionsPatch({ phoneUsage: 'granted' });
-        return { granted: true, message: 'Phone usage access granted and synced.' };
-      }
-      return { granted: false, message: 'Please allow Usage Access in Android Settings.' };
-    } catch {
-      return { granted: false, message: 'Could not open Android Usage Access prompt.' };
-    }
+  const status = await getAndroidUsageAccessStatus();
+  if (!status.available) {
+    await savePermissionsPatch({ phoneUsage: 'unavailable' });
+    return { granted: false, message: 'Install the Android app to enable system-wide phone usage tracking. Browser/PWA mode cannot read other apps.' };
   }
-
-  // Web/PWA fallback: mark Screen Time check-in permission enabled
-  await savePermissionsPatch({ phoneUsage: 'granted' });
-  return {
-    granted: true,
-    message: 'Screen-time tracking enabled in Digital Wellbeing (native UsageStats auto-syncs on Android app).',
-  };
+  try {
+    const granted = await requestAndroidUsageAccess();
+    if (!granted) {
+      await savePermissionsPatch({ phoneUsage: 'prompt' });
+      return { granted: false, message: 'Usage Access was not enabled. Turn it on for 365 LIFE OS in Android Settings, then return to the app.' };
+    }
+    const log = await syncAndroidUsageForDate(toDateKey());
+    if (log) await db.digitalWellbeingLogs.put(log);
+    await savePermissionsPatch({ phoneUsage: 'granted' });
+    return { granted: true, message: log ? 'Usage Access enabled. Real Android usage has been synced.' : 'Usage Access enabled. No usage events were returned for today yet.' };
+  } catch {
+    await savePermissionsPatch({ phoneUsage: 'prompt' });
+    return { granted: false, message: 'Could not complete Android Usage Access. Reopen Device Permissions and try again.' };
+  }
 }
 
 export async function toggleWakeLock(enable: boolean): Promise<boolean> {
