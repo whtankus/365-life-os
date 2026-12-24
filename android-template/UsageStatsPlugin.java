@@ -13,7 +13,8 @@ import android.os.Build;
 import android.provider.Settings;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import java.time.*;
+import java.text.ParsePosition;
+import java.text.SimpleDateFormat;
 import java.util.*;
 
 @CapacitorPlugin(name = "UsageStats")
@@ -52,10 +53,18 @@ public class UsageStatsPlugin extends Plugin {
     }
     @PluginMethod public void getDailyUsage(PluginCall call) {
         if(!hasAccess()){call.reject("Usage Access is not enabled.");return;}
-        LocalDate day;
-        try { day=LocalDate.parse(call.getString("date")); } catch(Exception e){call.reject("Date must use YYYY-MM-DD.");return;}
-        ZoneId zone=ZoneId.systemDefault();
-        long start=day.atStartOfDay(zone).toInstant().toEpochMilli(), end=day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+        String date = call.getString("date");
+        SimpleDateFormat parser = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
+        parser.setLenient(false);
+        Date parsed = date == null ? null : parser.parse(date, new ParsePosition(0));
+        if (parsed == null) { call.reject("Date must use YYYY-MM-DD."); return; }
+        Calendar day = Calendar.getInstance();
+        day.setTime(parsed);
+        day.set(Calendar.HOUR_OF_DAY, 0); day.set(Calendar.MINUTE, 0);
+        day.set(Calendar.SECOND, 0); day.set(Calendar.MILLISECOND, 0);
+        long start = day.getTimeInMillis();
+        day.add(Calendar.DAY_OF_MONTH, 1);
+        long end = day.getTimeInMillis();
         UsageStatsManager manager=(UsageStatsManager)getContext().getSystemService(Context.USAGE_STATS_SERVICE);
         if(manager==null){call.reject("UsageStatsManager unavailable.");return;}
         Map<String,UsageStats> stats=new HashMap<>();
@@ -86,9 +95,9 @@ public class UsageStatsPlugin extends Plugin {
             a.put("longestSessionMinutes",Math.round(longest.getOrDefault(pkg,0L)/60000f));apps.put(a);total+=millis;
         }
         JSArray hm=new JSArray(), hu=new JSArray();for(long v:hours)hm.put((int)Math.round(v/60000f));for(int v:unlocks)hu.put(v);
-        JSObject out=new JSObject();out.put("date",day.toString());out.put("source","android-usage-stats");out.put("totalMinutes",Math.round(total/60000f));
-        out.put("unlockCount",Arrays.stream(unlocks).sum());if(first>0)out.put("firstUnlockTime",Instant.ofEpochMilli(first).atZone(zone).toLocalTime().toString().substring(0,5));
-        if(last>0)out.put("lastActivityTime",Instant.ofEpochMilli(last).atZone(zone).toLocalTime().toString().substring(0,5));
-        out.put("dailyLimitMinutes",150);out.put("apps",apps);out.put("hourlyMinutes",hm);out.put("hourlyUnlocks",hu);out.put("updatedAt",Instant.now().toString());call.resolve(out);
+        JSObject out=new JSObject();out.put("date",date);out.put("source","android-usage-stats");out.put("totalMinutes",Math.round(total/60000f));
+        out.put("unlockCount",Arrays.stream(unlocks).sum());if(first>0)out.put("firstUnlockTime",new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date(first)));
+        if(last>0)out.put("lastActivityTime",new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date(last)));
+        out.put("dailyLimitMinutes",150);out.put("apps",apps);out.put("hourlyMinutes",hm);out.put("hourlyUnlocks",hu);out.put("updatedAt",new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).format(new Date()));call.resolve(out);
     }
 }
