@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
 const manifestPath=join(root,'android','app','src','main','AndroidManifest.xml');
 let manifest=await readFile(manifestPath,'utf8');
 if(!manifest.includes('android.permission.PACKAGE_USAGE_STATS')) {
+ const manifestStart = manifest.indexOf('<manifest');
  const at = manifest.indexOf('>', manifestStart);
  if (manifestStart < 0 || at < 0) throw new Error('AndroidManifest.xml has no manifest root element.');
  manifest = manifest.slice(0, at + 1) + String.fromCharCode(10) + '    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />' + manifest.slice(at + 1);
