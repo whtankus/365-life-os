@@ -461,6 +461,8 @@ export interface DigitalWellbeingLog {
   lastActivityTime?: string; // HH:mm
   dailyLimitMinutes: number;
   apps: AppUsageEntry[];
+  hourlyMinutes?: number[];
+  hourlyUnlocks?: number[];
   updatedAt: string;
 }
 

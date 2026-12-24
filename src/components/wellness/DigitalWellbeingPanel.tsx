@@ -10,6 +10,7 @@ import {
 import { getWeekDates } from '../../utils/date';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { HourlyUsageChart } from './HourlyUsageChart';
 
 interface DigitalWellbeingPanelProps {
   todayKey: string;
@@ -106,14 +107,20 @@ export function DigitalWellbeingPanel({ todayKey, logs }: DigitalWellbeingPanelP
   };
 
   const handleAndroidSync = async () => {
+    const status = await getAndroidUsageAccessStatus();
+    setAccessStatus(status);
+    if (!status.available || !status.permissionGranted) {
+      setSavedNotice(status.reason);
+      return;
+    }
     const synced = await syncAndroidUsageForDate(todayKey);
     if (synced) {
       await db.digitalWellbeingLogs.put(synced);
-      setSavedNotice('Synced from Android UsageStatsManager.');
+      setSavedNotice('Real Android usage synced successfully.');
     } else {
-      setSavedNotice('Android Usage Access unavailable in browser mode.');
+      setSavedNotice('No Android usage data returned. Check Usage Access and try again.');
     }
-    setTimeout(() => setSavedNotice(null), 2500);
+    setTimeout(() => setSavedNotice(null), 3500);
   };
 
   const weekDates = getWeekDates(todayKey);
@@ -151,6 +158,8 @@ export function DigitalWellbeingPanel({ todayKey, logs }: DigitalWellbeingPanelP
           {savedNotice}
         </div>
       )}
+
+      <HourlyUsageChart log={todayLog} />
 
       {/* Top Metrics */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
